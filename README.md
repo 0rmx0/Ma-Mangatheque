@@ -46,7 +46,7 @@ série compact sur `/series/[id]`.
 ## Stack
 
 Next.js 15 (App Router) · React 19 · TypeScript · Prisma · PostgreSQL · ZXing (scan caméra) ·
-PapaParse (CSV) · zod (validation).
+PapaParse (CSV) · zod (validation) · @multiversx/sdk-js (connexion wallet).
 
 ## Prérequis
 
