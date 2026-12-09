@@ -25,6 +25,16 @@ Les données sont stockées dans une base **PostgreSQL**.
 - **PostgreSQL** en local via `docker-compose.yml` (bind `127.0.0.1` uniquement)
 - **@zxing/browser** pour le scan de code-barres côté navigateur
 - **PapaParse** pour le parsing CSV, **zod** pour la validation des entrées d'API
+- **@multiversx/sdk-core** (vérification de signature ed25519 côté serveur) et
+  **@multiversx/sdk-extension-provider / sdk-wallet-connect-provider / sdk-web-wallet-provider**
+  (connexion wallet côté navigateur) pour le **Sign-In with MultiversX** : challenge
+  signé dans `lib/wallet.ts`, routes `GET /api/auth/wallet/challenge` et
+  `POST /api/auth/wallet/login` (publiques dans `middleware.ts`), boutons dans
+  `components/WalletLoginButtons.tsx`. Les xalias (herotags `.mx`/`.elrond`) sont
+  résolus via l'API publique `api.multiversx.com`. Le bouton xPortal (WalletConnect)
+  n'apparaît que si `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` est renseigné. Un compte
+  wallet a `User.walletAddress` renseigné et `passwordHash` null (e-mail dérivé de
+  l'adresse).
 
 ## Arborescence
 

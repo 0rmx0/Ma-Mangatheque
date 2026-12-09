@@ -774,6 +774,37 @@ button.chip-filter {
   text-align: center;
 }
 
+.wallet-login {
+  margin-top: 16px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted, #a1a1aa);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border, #27272a);
+}
+
+.wallet-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wallet-buttons .btn {
+  width: 100%;
+}
+
 .nav-account-label {
   max-width: 96px;
   overflow: hidden;

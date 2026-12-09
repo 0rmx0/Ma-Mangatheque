@@ -14,6 +14,8 @@ const PUBLIC_API = [
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/auth/registration",
+  "/api/auth/wallet/challenge",
+  "/api/auth/wallet/login",
   // /api/mcp and the OAuth endpoints handle their own auth in the route
   // handler (bearer OAuth token, MCP_API_KEY, or session cookie).
   "/api/mcp",

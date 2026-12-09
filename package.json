@@ -1,6 +1,6 @@
 {
   "name": "ma-magatheque",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "description": "Application web pour lister tous les mangas que l'on possède (ajout manuel, scan de code-barres, import).",
   "engines": {
@@ -20,6 +20,10 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@multiversx/sdk-core": "^15.4.1",
+    "@multiversx/sdk-extension-provider": "^5.1.2",
+    "@multiversx/sdk-wallet-connect-provider": "^6.2.1",
+    "@multiversx/sdk-web-wallet-provider": "^5.2.0",
     "@prisma/client": "^6.0.0",
     "@zxing/browser": "^0.2.1",
     "next": "^15.1.0",

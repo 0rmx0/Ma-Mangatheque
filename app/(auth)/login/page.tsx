@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import WalletLoginButtons from "@/components/WalletLoginButtons";
 
 type Mode = "login" | "register";
 
@@ -175,6 +176,7 @@ function LoginForm() {
         </p>
       )}
       {error && <p className="message error">{error}</p>}
+      <WalletLoginButtons redirect={redirect} />
     </div>
   );
 }

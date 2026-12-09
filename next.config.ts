@@ -11,7 +11,7 @@ const securityHeaders = [
       "img-src 'self' data: https:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "connect-src 'self'",
+      "connect-src 'self' https://wallet.multiversx.com wss://relay.walletconnect.com wss://relay.walletconnect.org",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -26,6 +26,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  webpack: (config) => {
+    // @multiversx/sdk-core pulls optional Node-only modules (fs) through its
+    // wallet entry points; they are never used in the browser bundle.
+    config.resolve.fallback = { ...config.resolve.fallback, fs: false };
+    return config;
   },
 };
 
