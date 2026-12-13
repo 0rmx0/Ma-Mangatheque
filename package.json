@@ -1,6 +1,6 @@
 {
   "name": "ma-magatheque",
-  "version": "0.22.0",
+  "version": "0.24.0",
   "private": true,
   "description": "Application web pour lister tous les mangas que l'on possède (ajout manuel, scan de code-barres, import).",
   "engines": {

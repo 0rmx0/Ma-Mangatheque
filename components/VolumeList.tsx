@@ -7,10 +7,16 @@ import ViewToggle, { type ViewMode } from "./ViewToggle";
 
 function DeleteVolumeButton({ volume, onDeleted }: { volume: Volume; onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const label = `le tome ${volume.number ?? "?"}${volume.title ? ` « ${volume.title} »` : ""}`;
 
   async function remove() {
-    if (!window.confirm(`Supprimer ${label} de la bibliothèque ?`)) return;
+    if (!confirming) {
+      setConfirming(true);
+      setTimeout(() => setConfirming(false), 3000);
+      return;
+    }
+    setConfirming(false);
     setBusy(true);
     try {
       const res = await fetch(`/api/volumes/${volume.id}`, { method: "DELETE" });
@@ -30,12 +36,12 @@ function DeleteVolumeButton({ volume, onDeleted }: { volume: Volume; onDeleted: 
   return (
     <button
       type="button"
-      className="btn btn-danger btn-sm"
+      className={`btn btn-danger btn-sm${confirming ? " confirming" : ""}`}
       onClick={remove}
       disabled={busy}
-      title={`Supprimer ${label}`}
+      title={confirming ? `Cliquer encore pour supprimer ${label}` : `Supprimer ${label}`}
     >
-      Supprimer
+      {busy ? "…" : confirming ? "Confirmer ?" : "Supprimer"}
     </button>
   );
 }
