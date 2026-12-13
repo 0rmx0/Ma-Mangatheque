@@ -433,6 +433,12 @@ button.chip-volume-missing:hover {
   color: #c7d2fe;
 }
 
+.chip-toggle-tags {
+  border: 1px dashed var(--hover);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .chip-clear-filters {
   background: rgba(248, 113, 113, 0.12);
   color: var(--danger);
@@ -776,7 +782,9 @@ button.chip-volume-missing:hover {
 .row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 8px;
   padding: 12px 16px;
   color: inherit;
   text-decoration: none;
@@ -794,8 +802,27 @@ button.chip-volume-missing:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
+  flex: 1 1 260px;
   min-width: 0;
+}
+
+.row-main .muted {
+  overflow-wrap: anywhere;
+}
+
+/* Volume chips wrap under the main block instead of overflowing the row. */
+.row-volumes {
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.row-volumes .chip {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .thumb {
