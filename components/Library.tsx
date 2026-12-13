@@ -11,8 +11,39 @@ import SeriesStatusButtons from "./SeriesStatusButtons";
 import ToggleCompleteButton from "./ToggleCompleteButton";
 import ViewToggle, { type ViewMode } from "./ViewToggle";
 import FeedbackToast, { type Toast } from "./FeedbackToast";
+import { missingVolumeNumbers } from "@/lib/volumes";
 
 type SeriesWithVolumes = Series & { volumes: Volume[]; readers: Reader[] };
+
+type VolumeChip = { key: string; text: string; title?: string; missing: boolean };
+
+function buildVolumeChips(s: SeriesWithVolumes, includeIsbn: boolean): VolumeChip[] {
+  const missing = new Set(missingVolumeNumbers(s.volumes));
+  const maxOwned = s.volumes.reduce((max, v) => Math.max(max, v.number ?? 0), 0);
+  const chips: VolumeChip[] = [];
+  for (let n = 1; n <= maxOwned; n += 1) {
+    const v = s.volumes.find((vol) => vol.number === n);
+    if (v) {
+      chips.push({
+        key: v.id,
+        text: `T${n}${includeIsbn && v.isbn ? ` · ${v.isbn}` : ""}`,
+        title: v.title ?? undefined,
+        missing: false,
+      });
+    } else if (missing.has(n)) {
+      chips.push({ key: `missing-${n}`, text: `T${n}`, missing: true });
+    }
+  }
+  for (const v of s.volumes.filter((vol) => vol.number === null)) {
+    chips.push({
+      key: v.id,
+      text: includeIsbn && v.isbn ? `T? · ${v.isbn}` : "T?",
+      title: v.title ?? undefined,
+      missing: false,
+    });
+  }
+  return chips;
+}
 
 export default function Library({
   series,
@@ -190,10 +221,13 @@ export default function Library({
               )}
               <div className="chips">
                 {s.volumes.length === 0 && <span className="muted">Aucun tome</span>}
-                {s.volumes.map((v) => (
-                  <span key={v.id} className="chip" title={v.title ?? undefined}>
-                    {v.number ? `T${v.number}` : "T?"}
-                    {v.isbn ? ` · ${v.isbn}` : ""}
+                {buildVolumeChips(s, true).map((chip) => (
+                  <span
+                    key={chip.key}
+                    className={`chip ${chip.missing ? "chip-volume-missing" : "chip-volume-owned"}`}
+                    title={chip.title ?? (chip.missing ? "Tome manquant" : undefined)}
+                  >
+                    {chip.text}
                   </span>
                 ))}
               </div>
@@ -260,9 +294,13 @@ export default function Library({
                 )}
               </div>
               <div className="chips row-volumes">
-                {s.volumes.map((v) => (
-                  <span key={v.id} className="chip">
-                    {v.number ? `T${v.number}` : "T?"}
+                {buildVolumeChips(s, false).map((chip) => (
+                  <span
+                    key={chip.key}
+                    className={`chip ${chip.missing ? "chip-volume-missing" : "chip-volume-owned"}`}
+                    title={chip.missing ? "Tome manquant" : chip.title}
+                  >
+                    {chip.text}
                   </span>
                 ))}
               </div>
