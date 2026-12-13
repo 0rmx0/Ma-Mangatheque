@@ -7,6 +7,7 @@ import { searchByTitle, type TitleSearchResult } from "@/lib/search";
 import { extractTomeNumber, mergeDuplicateSeries, normalizeTags } from "@/lib/series";
 import { isSeriesComplete, missingVolumeNumbers } from "@/lib/volumes";
 import { buildSeriesSummary, formatSeriesSummaryText } from "@/lib/summary";
+import { buildReadingList, formatReadingListText } from "@/lib/reading-list";
 import { scanIsbn } from "@/lib/scan";
 import { getAppVersion } from "@/lib/version";
 import { runImport } from "@/lib/import";
@@ -199,6 +200,43 @@ export function createMcpServer(): McpServer {
           seriesCount: reader._count.series,
         })),
       });
+    },
+  );
+
+  server.registerTool(
+    "reading_list",
+    {
+      title: "Liste de lecture d'un ou plusieurs lecteurs",
+      description:
+        "Génère la liste de lecture pour un ou plusieurs lecteurs (tableau d'id, voir list_readers) : séries attribuées, progression, tomes manquants, triées par nombre de tomes manquants décroissant, plus une version texte copiable (champ « text »).",
+      inputSchema: {
+        readers: z.array(z.string().cuid()).min(1).max(50),
+      },
+    },
+    async ({ readers: readerIds }) => {
+      const uniqueIds = [...new Set(readerIds)];
+      const [readers, series] = await Promise.all([
+        prisma.reader.findMany({
+          where: { id: { in: uniqueIds } },
+          orderBy: { name: "asc" },
+        }),
+        prisma.series.findMany({
+          where: { readers: { some: { id: { in: uniqueIds } } } },
+          include: {
+            volumes: { orderBy: [{ number: "asc" }, { acquiredAt: "asc" }] },
+            readers: { orderBy: { name: "asc" } },
+          },
+          orderBy: { title: "asc" },
+        }),
+      ]);
+      const foundIds = new Set(readers.map((reader) => reader.id));
+      const unknown = uniqueIds.filter((id) => !foundIds.has(id));
+      if (unknown.length > 0) return failure(`Lecteur introuvable : ${unknown.join(", ")}`);
+      const list = buildReadingList(series, readers, uniqueIds);
+      console.log(
+        `[mcp] reading_list readers=${uniqueIds.join(",")} series=${series.length} missing=${list.readers.reduce((acc, r) => acc + r.missingTotal, 0)}`,
+      );
+      return json({ list, text: formatReadingListText(list) });
     },
   );
 
