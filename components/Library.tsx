@@ -24,6 +24,8 @@ type VolumeChip = {
   missing: boolean;
 };
 
+const NO_READER_FILTER = "__none__";
+
 function sameItems(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item) => b.includes(item));
 }
@@ -152,7 +154,12 @@ export default function Library({
     }
     if (activeReaders.length > 0) {
       const readerIds = s.readers.map((r) => r.id);
-      if (!activeReaders.some((id) => readerIds.includes(id))) return false;
+      const matchesReader = activeReaders.some(
+        (id) => id !== NO_READER_FILTER && readerIds.includes(id),
+      );
+      const matchesUnassigned =
+        activeReaders.includes(NO_READER_FILTER) && s.readers.length === 0;
+      if (!matchesReader && !matchesUnassigned) return false;
     }
     if (!q) return true;
     return (
@@ -227,6 +234,13 @@ export default function Library({
         )}
         {readers.length > 0 && (
           <div className="chips filter-tags" role="group" aria-label="Filtrer par lecteur">
+            <button
+              type="button"
+              className={`chip chip-reader chip-filter${activeReaders.includes(NO_READER_FILTER) ? " active" : ""}`}
+              onClick={() => toggleReader(NO_READER_FILTER)}
+            >
+              Non attribué
+            </button>
             {readers.map((reader) => (
               <button
                 key={reader.id}
