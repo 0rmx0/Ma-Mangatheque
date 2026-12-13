@@ -1,5 +1,5 @@
 import type { Series, Volume } from "@prisma/client";
-import { isSeriesComplete, missingVolumeNumbers } from "@/lib/volumes";
+import { isSeriesComplete, missingVolumeNumbers, volumesOfEdition } from "@/lib/volumes";
 
 export default function SeriesBadges({
   status,
@@ -12,8 +12,10 @@ export default function SeriesBadges({
   totalVolumes: Series["totalVolumes"];
   complete: boolean;
 }) {
-  const missing = missingVolumeNumbers(volumes);
-  const isComplete = complete || isSeriesComplete(volumes, totalVolumes);
+  // Gaps and completeness refer to the VF edition (totalVolumes counts VF volumes).
+  const vfVolumes = volumesOfEdition(volumes, "VF");
+  const missing = missingVolumeNumbers(vfVolumes);
+  const isComplete = complete || isSeriesComplete(vfVolumes, totalVolumes);
   return (
     <span className="chips">
       {status === "CONTINU" && (

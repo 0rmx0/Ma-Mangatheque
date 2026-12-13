@@ -13,6 +13,7 @@ type SeriesInfo = {
   coverUrl: string | null;
   summary: string | null;
   totalVolumes: number | null;
+  totalVolumesVo: number | null;
 };
 
 export default function SeriesMetadataPanel({ series }: { series: SeriesInfo }) {
@@ -22,6 +23,37 @@ export default function SeriesMetadataPanel({ series }: { series: SeriesInfo }) 
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
+  const [totals, setTotals] = useState({
+    vf: series.totalVolumes ? String(series.totalVolumes) : "",
+    vo: series.totalVolumesVo ? String(series.totalVolumesVo) : "",
+  });
+
+  async function saveTotals(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/series/${series.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          totalVolumes: totals.vf ? Number(totals.vf) : null,
+          totalVolumesVo: totals.vo ? Number(totals.vo) : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setToast({ kind: "error", text: data.error ?? "Enregistrement impossible" });
+        return;
+      }
+      setToast({ kind: "success", text: "Totaux de tomes parus enregistrés." });
+      router.refresh();
+    } catch {
+      setToast({ kind: "error", text: "Erreur réseau" });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function search() {
     const q = query.trim();
@@ -119,8 +151,42 @@ export default function SeriesMetadataPanel({ series }: { series: SeriesInfo }) 
         {[series.author, series.publisher].filter(Boolean).join(" · ") || "Aucune métadonnée"}
         {series.coverUrl ? " · couverture renseignée" : ""}
         {series.summary ? " · résumé renseigné" : ""}
-        {series.totalVolumes ? ` · ${series.totalVolumes} tome(s) paru(s)` : ""}
+        {series.totalVolumes ? ` · ${series.totalVolumes} tome(s) paru(s) en VF` : ""}
+        {series.totalVolumesVo ? ` · ${series.totalVolumesVo} en VO` : ""}
       </p>
+      <form onSubmit={saveTotals}>
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor={`total-vf-${series.id}`}>Tomes parus en VF</label>
+            <input
+              id={`total-vf-${series.id}`}
+              className="input"
+              type="number"
+              min={1}
+              value={totals.vf}
+              onChange={(e) => setTotals({ ...totals, vf: e.target.value })}
+              placeholder="ex. 42"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor={`total-vo-${series.id}`}>Tomes parus en VO</label>
+            <input
+              id={`total-vo-${series.id}`}
+              className="input"
+              type="number"
+              min={1}
+              value={totals.vo}
+              onChange={(e) => setTotals({ ...totals, vo: e.target.value })}
+              placeholder="ex. 60"
+            />
+          </div>
+        </div>
+        <div className="form-actions">
+          <button className="btn" type="submit" disabled={busy}>
+            Enregistrer les totaux
+          </button>
+        </div>
+      </form>
       <div className="form-row">
         <div className="field">
           <label htmlFor={`meta-search-${series.id}`}>Recherche par titre</label>

@@ -12,7 +12,7 @@ import ToggleCompleteButton from "./ToggleCompleteButton";
 import ViewToggle, { type ViewMode } from "./ViewToggle";
 import FeedbackToast, { type Toast } from "./FeedbackToast";
 import ReadingListPanel from "./ReadingListPanel";
-import { missingVolumeNumbers } from "@/lib/volumes";
+import { countByEdition, missingVolumeNumbers } from "@/lib/volumes";
 
 type SeriesWithVolumes = Series & { volumes: Volume[]; readers: Reader[] };
 
@@ -40,7 +40,7 @@ function buildVolumeChips(s: SeriesWithVolumes, includeIsbn: boolean): VolumeChi
     if (v) {
       chips.push({
         key: v.id,
-        text: `T${n}`,
+        text: `T${n}${v.edition === "VO" ? " · VO" : ""}`,
         title: v.title ?? undefined,
         isbn: includeIsbn && v.isbn ? v.isbn : undefined,
         number: n,
@@ -53,13 +53,21 @@ function buildVolumeChips(s: SeriesWithVolumes, includeIsbn: boolean): VolumeChi
   for (const v of s.volumes.filter((vol) => vol.number === null)) {
     chips.push({
       key: v.id,
-      text: "T?",
+      text: `T?${v.edition === "VO" ? " · VO" : ""}`,
       title: v.title ?? undefined,
       isbn: includeIsbn && v.isbn ? v.isbn : undefined,
       missing: false,
     });
   }
   return chips;
+}
+
+// "3/12 VF · 1/20 VO" — possédés/parus en VF, puis en VO s'il y en a.
+function formatEditionCounts(s: SeriesWithVolumes): string {
+  const { vf, vo } = countByEdition(s.volumes);
+  let text = `${vf}/${s.totalVolumes ?? "?"} VF`;
+  if (vo > 0 || s.totalVolumesVo) text += ` · ${vo}/${s.totalVolumesVo ?? "?"} VO`;
+  return text;
 }
 
 export default function Library({
@@ -397,8 +405,7 @@ export default function Library({
                 <span className="muted">
                   {[s.author, s.publisher].filter(Boolean).join(" · ")}
                   {s.author || s.publisher ? " · " : ""}
-                  {s.volumes.length}
-                  {s.totalVolumes ? `/${s.totalVolumes}` : ""} tome(s)
+                  {formatEditionCounts(s)}
                 </span>
                 <SeriesBadges
                   status={s.status}

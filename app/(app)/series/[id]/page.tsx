@@ -9,6 +9,7 @@ import SeriesSummaryButton from "@/components/SeriesSummaryButton";
 import SeriesMetadataPanel from "@/components/SeriesMetadataPanel";
 import SeriesStatusButtons from "@/components/SeriesStatusButtons";
 import SeriesBadges from "@/components/SeriesBadges";
+import SeriesEditionCounts from "@/components/SeriesEditionCounts";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,11 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
             totalVolumes={series.totalVolumes}
             complete={series.complete}
           />
+          <SeriesEditionCounts
+            volumes={series.volumes}
+            totalVolumes={series.totalVolumes}
+            totalVolumesVo={series.totalVolumesVo}
+          />
           <SeriesStatusButtons seriesId={series.id} title={series.title} status={series.status} />
           {series.summary && <p>{series.summary}</p>}
           {series.tags.length > 0 && (
@@ -85,9 +91,14 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
           coverUrl: series.coverUrl,
           summary: series.summary,
           totalVolumes: series.totalVolumes,
+          totalVolumesVo: series.totalVolumesVo,
         }}
       />
-      <VolumeList volumes={series.volumes} totalVolumes={series.totalVolumes} />
+      <VolumeList
+        volumes={series.volumes}
+        totalVolumes={series.totalVolumes}
+        totalVolumesVo={series.totalVolumesVo}
+      />
     </main>
   );
 }

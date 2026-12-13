@@ -1,11 +1,12 @@
 import type { Reader, Series, Volume } from "@prisma/client";
-import { isSeriesComplete, missingVolumeNumbers } from "./volumes.ts";
+import { countByEdition, isSeriesComplete, missingVolumeNumbers, volumesOfEdition } from "./volumes.ts";
 
 export type SeriesSummaryVolume = {
   number: number | null;
   title: string | null;
   isbn: string | null;
   source: Volume["source"];
+  edition: Volume["edition"];
   acquiredAt: Date;
 };
 
@@ -18,7 +19,10 @@ export type SeriesSummary = {
   tags: string[];
   readers: string[];
   totalVolumes: number | null;
+  totalVolumesVo: number | null;
   ownedCount: number;
+  ownedVf: number;
+  ownedVo: number;
   missingNumbers: number[];
   complete: boolean;
   lastAcquiredAt: Date | null;
@@ -39,6 +43,8 @@ export function buildSeriesSummary(
     volumes.length > 0
       ? volumes.reduce((max, v) => (v.acquiredAt > max ? v.acquiredAt : max), volumes[0].acquiredAt)
       : null;
+  const vfVolumes = volumesOfEdition(volumes, "VF");
+  const counts = countByEdition(volumes);
   return {
     id: series.id,
     title: series.title,
@@ -48,15 +54,19 @@ export function buildSeriesSummary(
     tags: series.tags,
     readers: series.readers.map((reader) => reader.name),
     totalVolumes: series.totalVolumes,
+    totalVolumesVo: series.totalVolumesVo ?? null,
     ownedCount: volumes.length,
-    missingNumbers: missingVolumeNumbers(volumes),
-    complete: series.complete || isSeriesComplete(volumes, series.totalVolumes),
+    ownedVf: counts.vf,
+    ownedVo: counts.vo,
+    missingNumbers: missingVolumeNumbers(vfVolumes),
+    complete: series.complete || isSeriesComplete(vfVolumes, series.totalVolumes),
     lastAcquiredAt,
     volumes: volumes.map((volume) => ({
       number: volume.number,
       title: volume.title,
       isbn: volume.isbn,
       source: volume.source,
+      edition: volume.edition,
       acquiredAt: volume.acquiredAt,
     })),
     generatedAt,
@@ -85,17 +95,19 @@ export function formatSeriesSummaryText(summary: SeriesSummary): string {
   lines.push(`Lecteurs : ${summary.readers.length > 0 ? summary.readers.join(", ") : "—"}`);
   lines.push("");
   lines.push("Collection :");
-  lines.push(`- Tomes possédés : ${summary.ownedCount}`);
   lines.push(
-    `- Tomes publiés connus : ${summary.totalVolumes ? String(summary.totalVolumes) : "non connu"}`,
+    `- Tomes possédés : ${summary.ownedCount} (${summary.ownedVf} VF${summary.ownedVo > 0 ? `, ${summary.ownedVo} VO` : ""})`,
+  );
+  lines.push(
+    `- Tomes publiés connus : ${summary.totalVolumes ? `${summary.totalVolumes} VF` : "VF non connu"}${summary.totalVolumesVo ? `, ${summary.totalVolumesVo} VO` : ""}`,
   );
   if (summary.totalVolumes) {
-    const percent = Math.round((summary.ownedCount / summary.totalVolumes) * 100);
-    lines.push(`- Progression : ${summary.ownedCount}/${summary.totalVolumes} (${percent} %)`);
+    const percent = Math.round((summary.ownedVf / summary.totalVolumes) * 100);
+    lines.push(`- Progression VF : ${summary.ownedVf}/${summary.totalVolumes} (${percent} %)`);
   }
   lines.push(`- Série complète : ${summary.complete ? "oui" : "non"}`);
   lines.push(
-    `- Tomes manquants : ${
+    `- Tomes manquants (VF) : ${
       summary.missingNumbers.length > 0 ? summary.missingNumbers.join(", ") : "aucun"
     }`,
   );
@@ -107,9 +119,10 @@ export function formatSeriesSummaryText(summary: SeriesSummary): string {
     lines.push("Tomes possédés :");
     for (const volume of summary.volumes) {
       const label = volume.number != null ? `Tome ${volume.number}` : "Tome sans numéro";
+      const edition = volume.edition === "VO" ? " · VO" : "";
       const title = volume.title ? ` — ${volume.title}` : "";
       const isbn = volume.isbn ? ` (ISBN ${volume.isbn})` : "";
-      lines.push(`- ${label}${title}${isbn}, acquis le ${formatDate(volume.acquiredAt)}`);
+      lines.push(`- ${label}${edition}${title}${isbn}, acquis le ${formatDate(volume.acquiredAt)}`);
     }
   }
   return lines.join("\n");

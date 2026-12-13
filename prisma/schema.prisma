@@ -18,6 +18,11 @@ enum SeriesStatus {
   STOP
 }
 
+enum VolumeEdition {
+  VF
+  VO
+}
+
 model Series {
   id           String        @id @default(cuid())
   title        String
@@ -27,7 +32,8 @@ model Series {
   summary      String?
   tags         String[]      @default([])
   status       SeriesStatus?
-  totalVolumes Int?
+  totalVolumes Int? // tomes parus en VF
+  totalVolumesVo Int? // tomes parus en VO
   complete     Boolean       @default(false)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -51,6 +57,7 @@ model Volume {
   isbn       String?      @unique
   coverUrl   String?
   source     VolumeSource @default(MANUAL)
+  edition    VolumeEdition @default(VF)
   acquiredAt DateTime     @default(now())
 }
 

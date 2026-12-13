@@ -9,6 +9,8 @@ const updateSeriesSchema = z.object({
   tags: z.array(z.string()).max(20).optional(),
   complete: z.boolean().optional(),
   status: z.enum(["CONTINU", "STOP"]).nullish(),
+  totalVolumes: z.number().int().positive().nullish(),
+  totalVolumesVo: z.number().int().positive().nullish(),
   readers: z.array(z.string().cuid()).max(50).optional(),
 });
 
@@ -45,11 +47,16 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     tags?: string[];
     complete?: boolean;
     status?: "CONTINU" | "STOP" | null;
+    totalVolumes?: number | null;
+    totalVolumesVo?: number | null;
     readers?: { set: { id: string }[] };
   } = {};
   if (parsed.data.tags) data.tags = normalizeTags(parsed.data.tags);
   if (parsed.data.complete !== undefined) data.complete = parsed.data.complete;
   if (parsed.data.status !== undefined) data.status = parsed.data.status;
+  if (parsed.data.totalVolumes !== undefined) data.totalVolumes = parsed.data.totalVolumes ?? null;
+  if (parsed.data.totalVolumesVo !== undefined)
+    data.totalVolumesVo = parsed.data.totalVolumesVo ?? null;
   if (parsed.data.readers !== undefined) {
     const readers = await prisma.reader.findMany({
       where: { id: { in: parsed.data.readers } },

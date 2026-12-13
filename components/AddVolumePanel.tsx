@@ -20,7 +20,7 @@ export default function AddVolumePanel({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("manual");
-  const [form, setForm] = useState({ number: "", isbn: "", title: "" });
+  const [form, setForm] = useState({ number: "", isbn: "", title: "", edition: "VF" });
   const [coverUrl, setCoverUrl] = useState("");
   const [results, setResults] = useState<TitleSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -68,6 +68,7 @@ export default function AddVolumePanel({
       number: result.number ? String(result.number) : form.number,
       isbn: form.isbn,
       title: result.title,
+      edition: form.edition,
     });
     setCoverUrl(result.coverUrl ?? "");
     setResults([]);
@@ -86,6 +87,7 @@ export default function AddVolumePanel({
           isbn: form.isbn || undefined,
           title: form.title || undefined,
           coverUrl: coverUrl || undefined,
+          edition: form.edition,
         }),
       });
       const data = await res.json();
@@ -97,7 +99,7 @@ export default function AddVolumePanel({
         kind: "success",
         text: `Tome ajouté à « ${seriesTitle} »${data.volume?.number ? ` (T${data.volume.number})` : ""}.`,
       });
-      setForm({ number: "", isbn: "", title: "" });
+      setForm({ number: "", isbn: "", title: "", edition: "VF" });
       setCoverUrl("");
       setResults([]);
       router.refresh();
@@ -189,6 +191,18 @@ export default function AddVolumePanel({
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                     placeholder={seriesTitle}
                   />
+                </div>
+                <div className="field">
+                  <label htmlFor={`edition-${seriesId}`}>Édition</label>
+                  <select
+                    id={`edition-${seriesId}`}
+                    className="input"
+                    value={form.edition}
+                    onChange={(e) => setForm({ ...form, edition: e.target.value })}
+                  >
+                    <option value="VF">VF</option>
+                    <option value="VO">VO</option>
+                  </select>
                 </div>
               </div>
               <div className="form-actions">

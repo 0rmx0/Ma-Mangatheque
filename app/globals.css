@@ -416,6 +416,11 @@ button.chip-filter {
   opacity: 0.8;
 }
 
+.chip-edition-vo {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+
 button.chip {
   cursor: pointer;
   border: none;
