@@ -12,6 +12,7 @@ const addVolumeSchema = z.object({
   title: z.string().optional(),
   isbn: z.string().optional(),
   coverUrl: z.string().url().optional().or(z.literal("")),
+  edition: z.enum(["VF", "VO"]).optional(),
 });
 
 export async function POST(req: Request, { params }: RouteContext) {
@@ -67,6 +68,7 @@ export async function POST(req: Request, { params }: RouteContext) {
       isbn,
       coverUrl: parsed.data.coverUrl || matched?.coverUrl || null,
       source: "MANUAL",
+      edition: parsed.data.edition ?? "VF",
     },
   });
 

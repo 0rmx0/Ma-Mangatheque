@@ -5,7 +5,12 @@ import { prisma } from "@/lib/db";
 import { normalizeIsbn, lookupIsbn, probeIsbnCover } from "@/lib/isbn";
 import { searchByTitle, type TitleSearchResult } from "@/lib/search";
 import { extractTomeNumber, mergeDuplicateSeries, normalizeTags } from "@/lib/series";
-import { isSeriesComplete, missingVolumeNumbers } from "@/lib/volumes";
+import {
+  countByEdition,
+  isSeriesComplete,
+  missingVolumeNumbers,
+  volumesOfEdition,
+} from "@/lib/volumes";
 import { buildSeriesSummary, formatSeriesSummaryText } from "@/lib/summary";
 import { buildReadingList, formatReadingListText } from "@/lib/reading-list";
 import { scanIsbn } from "@/lib/scan";
@@ -45,9 +50,12 @@ function serializeSeries(series: SeriesWithRelations) {
     tags: series.tags,
     status: series.status,
     totalVolumes: series.totalVolumes,
-    complete: isSeriesComplete(series.volumes, series.totalVolumes),
+    totalVolumesVo: series.totalVolumesVo,
+    complete: isSeriesComplete(volumesOfEdition(series.volumes, "VF"), series.totalVolumes),
     ownedVolumes: series.volumes.length,
-    missingNumbers: missingVolumeNumbers(series.volumes),
+    ownedVolumesVf: countByEdition(series.volumes).vf,
+    ownedVolumesVo: countByEdition(series.volumes).vo,
+    missingNumbers: missingVolumeNumbers(volumesOfEdition(series.volumes, "VF")),
     readers: series.readers.map((reader) => reader.name),
   };
 }
@@ -61,6 +69,7 @@ function serializeVolume(volume: Volume) {
     isbn: volume.isbn,
     coverUrl: volume.coverUrl,
     source: volume.source,
+    edition: volume.edition,
     acquiredAt: volume.acquiredAt,
   };
 }
@@ -273,16 +282,17 @@ export function createMcpServer(): McpServer {
     {
       title: "Ajouter un tome manuellement",
       description:
-        "Ajoute un tome à une série existante (par id ou par titre de série). L'ISBN est facultatif ; sans ISBN, une recherche par titre tente de retrouver les métadonnées du tome.",
+        "Ajoute un tome à une série existante (par id ou par titre de série). L'ISBN est facultatif ; sans ISBN, une recherche par titre tente de retrouver les métadonnées du tome. « edition » vaut VF (défaut) ou VO.",
       inputSchema: {
         seriesId: z.string().cuid().optional(),
         seriesTitle: z.string().optional(),
         number: z.number().int().positive().optional(),
         title: z.string().optional(),
         isbn: z.string().optional(),
+        edition: z.enum(["VF", "VO"]).optional(),
       },
     },
-    async ({ seriesId, seriesTitle, number, title, isbn: rawIsbn }) => {
+    async ({ seriesId, seriesTitle, number, title, isbn: rawIsbn, edition }) => {
       if (!seriesId && !seriesTitle) {
         return failure("Indiquez « seriesId » ou « seriesTitle ».");
       }
@@ -325,6 +335,7 @@ export function createMcpServer(): McpServer {
           isbn,
           coverUrl: matched?.coverUrl || null,
           source: "MANUAL",
+          edition: edition ?? "VF",
         },
       });
 
@@ -437,9 +448,10 @@ export function createMcpServer(): McpServer {
         summary: z.string().optional(),
         tags: z.array(z.string()).max(20).optional(),
         totalVolumes: z.number().int().positive().nullish(),
+        totalVolumesVo: z.number().int().positive().nullish(),
       },
     },
-    async ({ title, author, publisher, coverUrl, summary, tags, totalVolumes }) => {
+    async ({ title, author, publisher, coverUrl, summary, tags, totalVolumes, totalVolumesVo }) => {
       const series = await prisma.series.create({
         data: {
           title: title.trim(),
@@ -449,6 +461,7 @@ export function createMcpServer(): McpServer {
           summary: summary || null,
           tags: normalizeTags(tags ?? []),
           totalVolumes: totalVolumes ?? null,
+          totalVolumesVo: totalVolumesVo ?? null,
         },
         include: { volumes: true, readers: true },
       });
@@ -462,7 +475,7 @@ export function createMcpServer(): McpServer {
     {
       title: "Modifier une série",
       description:
-        "Modifie une série (par « id » ou « seriesTitle ») : titre, métadonnées (author/publisher/coverUrl/summary/totalVolumes — null efface le champ), tags (remplacés), statut CONTINU/STOP (null efface), complete, lecteurs (tableau d'id, voir list_readers). Les champs absents sont laissés tels quels.",
+        "Modifie une série (par « id » ou « seriesTitle ») : titre, métadonnées (author/publisher/coverUrl/summary/totalVolumes/totalVolumesVo — null efface le champ), tags (remplacés), statut CONTINU/STOP (null efface), complete, lecteurs (tableau d'id, voir list_readers). Les champs absents sont laissés tels quels.",
       inputSchema: {
         id: z.string().cuid().optional(),
         seriesTitle: z.string().optional(),
@@ -475,6 +488,7 @@ export function createMcpServer(): McpServer {
         status: z.enum(["CONTINU", "STOP"]).nullish(),
         complete: z.boolean().optional(),
         totalVolumes: z.number().int().positive().nullish(),
+        totalVolumesVo: z.number().int().positive().nullish(),
         readers: z.array(z.string().cuid()).max(50).optional(),
       },
     },
@@ -496,6 +510,7 @@ export function createMcpServer(): McpServer {
         if (fields[key] !== undefined) data[key] = fields[key] || null;
       }
       if (fields.totalVolumes !== undefined) data.totalVolumes = fields.totalVolumes ?? null;
+      if (fields.totalVolumesVo !== undefined) data.totalVolumesVo = fields.totalVolumesVo ?? null;
       if (fields.tags !== undefined) data.tags = normalizeTags(fields.tags);
       if (fields.status !== undefined) data.status = fields.status;
       if (fields.complete !== undefined) data.complete = fields.complete;

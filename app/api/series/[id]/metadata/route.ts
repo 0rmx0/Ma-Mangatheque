@@ -13,6 +13,7 @@ const applyMetadataSchema = z.object({
   coverUrl: z.string().url().max(500).nullish().or(z.literal("")),
   summary: z.string().max(5000).nullish(),
   totalVolumes: z.number().int().positive().nullish(),
+  totalVolumesVo: z.number().int().positive().nullish(),
   source: z.string().max(40).optional(),
 });
 
@@ -37,6 +38,8 @@ export async function POST(req: Request, { params }: RouteContext) {
   }
   if (parsed.data.coverUrl !== undefined) data.coverUrl = parsed.data.coverUrl || null;
   if (parsed.data.totalVolumes !== undefined) data.totalVolumes = parsed.data.totalVolumes ?? null;
+  if (parsed.data.totalVolumesVo !== undefined)
+    data.totalVolumesVo = parsed.data.totalVolumesVo ?? null;
   const series = await prisma.series.update({ where: { id }, data });
   console.log(
     `[metadata] series=${id} applied keys=${Object.keys(data).join(",") || "-"} source=${parsed.data.source ?? "manual"}`,
@@ -54,7 +57,14 @@ export async function DELETE(_req: Request, { params }: RouteContext) {
   }
   const series = await prisma.series.update({
     where: { id },
-    data: { author: null, publisher: null, coverUrl: null, summary: null, totalVolumes: null },
+    data: {
+      author: null,
+      publisher: null,
+      coverUrl: null,
+      summary: null,
+      totalVolumes: null,
+      totalVolumesVo: null,
+    },
   });
   console.log(`[metadata] series=${id} cleared`);
   return NextResponse.json({ series });

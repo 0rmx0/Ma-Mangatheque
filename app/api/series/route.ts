@@ -11,6 +11,7 @@ const createSeriesSchema = z.object({
   summary: z.string().optional(),
   tags: z.array(z.string()).max(20).optional(),
   totalVolumes: z.number().int().positive().nullish(),
+  totalVolumesVo: z.number().int().positive().nullish(),
 });
 
 export async function GET() {
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
       summary: parsed.data.summary || null,
       tags: normalizeTags(parsed.data.tags ?? []),
       totalVolumes: parsed.data.totalVolumes ?? null,
+      totalVolumesVo: parsed.data.totalVolumesVo ?? null,
     },
     include: { volumes: true },
   });

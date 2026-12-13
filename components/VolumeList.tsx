@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Volume } from "@prisma/client";
 import ViewToggle, { type ViewMode } from "./ViewToggle";
+import { countByEdition } from "@/lib/volumes";
 
 function DeleteVolumeButton({ volume, onDeleted }: { volume: Volume; onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -49,12 +50,18 @@ function DeleteVolumeButton({ volume, onDeleted }: { volume: Volume; onDeleted: 
 export default function VolumeList({
   volumes,
   totalVolumes,
+  totalVolumesVo,
 }: {
   volumes: Volume[];
   totalVolumes?: number | null;
+  totalVolumesVo?: number | null;
 }) {
   const [view, setView] = useState<ViewMode>("grid");
   const router = useRouter();
+  const counts = countByEdition(volumes);
+  const title = `Tomes (${counts.vf}/${totalVolumes ?? "?"} VF${
+    counts.vo > 0 || totalVolumesVo ? ` · ${counts.vo}/${totalVolumesVo ?? "?"} VO` : ""
+  })`;
 
   function handleDeleted() {
     router.refresh();
@@ -77,10 +84,7 @@ export default function VolumeList({
   return (
     <section>
       <div className="toolbar">
-        <h2>
-          Tomes ({volumes.length}
-          {totalVolumes ? `/${totalVolumes}` : ""})
-        </h2>
+        <h2>{title}</h2>
         <ViewToggle value={view} onChange={change} />
       </div>
       {view === "grid" ? (
@@ -94,6 +98,11 @@ export default function VolumeList({
                 <div className="cover cover-placeholder">{v.number ? `T${v.number}` : "T?"}</div>
               )}
               <strong>{v.number ? `Tome ${v.number}` : "Tome ?"}</strong>
+              <span className="chips">
+                <span className={`chip chip-edition${v.edition === "VO" ? " chip-edition-vo" : ""}`}>
+                  {v.edition}
+                </span>
+              </span>
               {v.title && <p className="muted">{v.title}</p>}
               {v.isbn && <p className="muted">ISBN {v.isbn}</p>}
               <DeleteVolumeButton volume={v} onDeleted={handleDeleted} />
@@ -112,6 +121,11 @@ export default function VolumeList({
               )}
               <div className="row-main">
                 <strong>{v.number ? `Tome ${v.number}` : "Tome ?"}</strong>
+                <span className="chips">
+                  <span className={`chip chip-edition${v.edition === "VO" ? " chip-edition-vo" : ""}`}>
+                    {v.edition}
+                  </span>
+                </span>
                 {v.title && <span className="muted">{v.title}</span>}
               </div>
               {v.isbn && <span className="muted">ISBN {v.isbn}</span>}

@@ -9,6 +9,7 @@ export const backupVolumeSchema = z.object({
   isbn: z.string().nullish(),
   coverUrl: z.string().nullish(),
   source: z.enum(["MANUAL", "SCAN", "IMPORT"]).nullish(),
+  edition: z.enum(["VF", "VO"]).nullish(),
   acquiredAt: z
     .string()
     .refine((value) => !Number.isNaN(Date.parse(value)), "date invalide")
@@ -24,6 +25,7 @@ export const backupSeriesSchema = z.object({
   tags: z.array(z.string()).max(20).nullish(),
   status: z.enum(["CONTINU", "STOP"]).nullish(),
   totalVolumes: z.number().int().positive().nullish(),
+  totalVolumesVo: z.number().int().positive().nullish(),
   complete: z.boolean().nullish(),
   volumes: z.array(backupVolumeSchema).nullish(),
 });
@@ -54,6 +56,7 @@ export async function buildBackup() {
       tags: s.tags,
       status: s.status,
       totalVolumes: s.totalVolumes,
+      totalVolumesVo: s.totalVolumesVo,
       complete: s.complete,
       volumes: s.volumes.map((v) => ({
         number: v.number,
@@ -61,6 +64,7 @@ export async function buildBackup() {
         isbn: v.isbn,
         coverUrl: v.coverUrl,
         source: v.source,
+        edition: v.edition,
         acquiredAt: v.acquiredAt.toISOString(),
       })),
     })),
@@ -102,6 +106,7 @@ export async function restoreBackup(data: BackupData): Promise<{ series: number;
           tags: normalizeTags(series.tags ?? []),
           status: series.status ?? null,
           totalVolumes: series.totalVolumes ?? null,
+          totalVolumesVo: series.totalVolumesVo ?? null,
           complete: series.complete ?? false,
           volumes: {
             create: (series.volumes ?? []).map((v) => ({
@@ -110,6 +115,7 @@ export async function restoreBackup(data: BackupData): Promise<{ series: number;
               isbn: v.isbn || null,
               coverUrl: v.coverUrl || null,
               source: v.source ?? "MANUAL",
+              edition: v.edition ?? "VF",
               acquiredAt: v.acquiredAt ? new Date(v.acquiredAt) : undefined,
             })),
           },
