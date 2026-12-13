@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BarcodeScanner from "./BarcodeScanner";
 import FeedbackToast, { type Toast } from "./FeedbackToast";
@@ -11,9 +11,11 @@ type Mode = "manual" | "scan";
 export default function AddVolumePanel({
   seriesId,
   seriesTitle,
+  prefill,
 }: {
   seriesId: string;
   seriesTitle: string;
+  prefill?: { number: number; nonce: number } | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -24,6 +26,14 @@ export default function AddVolumePanel({
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (prefill && prefill.number > 0) {
+      setOpen(true);
+      setMode("manual");
+      setForm((f) => ({ ...f, number: String(prefill.number) }));
+    }
+  }, [prefill]);
 
   async function searchMetadata() {
     const query = (form.title || seriesTitle).trim();

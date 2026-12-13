@@ -15,7 +15,14 @@ import { missingVolumeNumbers } from "@/lib/volumes";
 
 type SeriesWithVolumes = Series & { volumes: Volume[]; readers: Reader[] };
 
-type VolumeChip = { key: string; text: string; title?: string; missing: boolean };
+type VolumeChip = {
+  key: string;
+  text: string;
+  title?: string;
+  isbn?: string;
+  number?: number;
+  missing: boolean;
+};
 
 function sameItems(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item) => b.includes(item));
@@ -30,19 +37,22 @@ function buildVolumeChips(s: SeriesWithVolumes, includeIsbn: boolean): VolumeChi
     if (v) {
       chips.push({
         key: v.id,
-        text: `T${n}${includeIsbn && v.isbn ? ` · ${v.isbn}` : ""}`,
+        text: `T${n}`,
         title: v.title ?? undefined,
+        isbn: includeIsbn && v.isbn ? v.isbn : undefined,
+        number: n,
         missing: false,
       });
     } else if (missing.has(n)) {
-      chips.push({ key: `missing-${n}`, text: `T${n}`, missing: true });
+      chips.push({ key: `missing-${n}`, text: `T${n}`, number: n, missing: true });
     }
   }
   for (const v of s.volumes.filter((vol) => vol.number === null)) {
     chips.push({
       key: v.id,
-      text: includeIsbn && v.isbn ? `T? · ${v.isbn}` : "T?",
+      text: "T?",
       title: v.title ?? undefined,
+      isbn: includeIsbn && v.isbn ? v.isbn : undefined,
       missing: false,
     });
   }
@@ -67,6 +77,12 @@ export default function Library({
   const [activeReaders, setActiveReaders] = useState<string[]>(() =>
     (searchParams.get("readers") ?? "").split(",").filter(Boolean),
   );
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [prefill, setPrefill] = useState<{
+    seriesId: string;
+    number: number;
+    nonce: number;
+  } | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("series-view");
@@ -100,9 +116,23 @@ export default function Library({
   }
 
   async function handleDelete(seriesId: string) {
-    if (!window.confirm("Supprimer cette série et tous ses tomes ?")) return;
+    if (confirmDeleteId !== seriesId) {
+      setConfirmDeleteId(seriesId);
+      setTimeout(() => setConfirmDeleteId((cur) => (cur === seriesId ? null : cur)), 3000);
+      return;
+    }
+    setConfirmDeleteId(null);
     await fetch(`/api/series/${seriesId}`, { method: "DELETE" });
     router.refresh();
+  }
+
+  const hasActiveFilters =
+    query.trim() !== "" || activeTags.length > 0 || activeReaders.length > 0;
+
+  function clearFilters() {
+    setQuery("");
+    setActiveTags([]);
+    setActiveReaders([]);
   }
 
   const totalVolumes = series.reduce((acc, s) => acc + s.volumes.length, 0);
@@ -174,6 +204,13 @@ export default function Library({
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Rechercher"
         />
+        {hasActiveFilters && (
+          <div>
+            <button type="button" className="chip chip-clear-filters" onClick={clearFilters}>
+              ✕ Tout effacer
+            </button>
+          </div>
+        )}
         {allTags.length > 0 && (
           <div className="chips filter-tags" role="group" aria-label="Filtrer par tag">
             {allTags.map((tag) => (
@@ -251,15 +288,26 @@ export default function Library({
               )}
               <div className="chips">
                 {s.volumes.length === 0 && <span className="muted">Aucun tome</span>}
-                {buildVolumeChips(s, true).map((chip) => (
-                  <span
-                    key={chip.key}
-                    className={`chip ${chip.missing ? "chip-volume-missing" : "chip-volume-owned"}`}
-                    title={chip.title ?? (chip.missing ? "Tome manquant" : undefined)}
-                  >
-                    {chip.text}
-                  </span>
-                ))}
+                {buildVolumeChips(s, true).map((chip) =>
+                  chip.missing ? (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      className="chip chip-volume-missing"
+                      title={`Ajouter le tome manquant n° ${chip.number ?? "?"}`}
+                      onClick={() =>
+                        setPrefill({ seriesId: s.id, number: chip.number ?? 0, nonce: Date.now() })
+                      }
+                    >
+                      {chip.text}
+                    </button>
+                  ) : (
+                    <span key={chip.key} className="chip chip-volume-owned" title={chip.title}>
+                      {chip.text}
+                      {chip.isbn && <span className="chip-isbn"> · {chip.isbn}</span>}
+                    </span>
+                  ),
+                )}
               </div>
               {s.tags.length > 0 && (
                 <div className="chips">
@@ -271,11 +319,42 @@ export default function Library({
                 </div>
               )}
               <AddTagForm seriesId={s.id} tags={s.tags} />
-              <AddVolumePanel seriesId={s.id} seriesTitle={s.title} />
+              <AddVolumePanel
+                seriesId={s.id}
+                seriesTitle={s.title}
+                prefill={prefill?.seriesId === s.id ? prefill : null}
+              />
               <SeriesStatusButtons seriesId={s.id} title={s.title} status={s.status} />
               <ToggleCompleteButton seriesId={s.id} complete={s.complete} />
-              <button className="btn btn-danger" onClick={() => handleDelete(s.id)}>
-                Supprimer
+              <button
+                type="button"
+                className={`btn-icon-danger${confirmDeleteId === s.id ? " confirming" : ""}`}
+                onClick={() => handleDelete(s.id)}
+                aria-label={
+                  confirmDeleteId === s.id
+                    ? `Confirmer la suppression de ${s.title}`
+                    : `Supprimer ${s.title}`
+                }
+                title={
+                  confirmDeleteId === s.id
+                    ? "Cliquer encore pour confirmer la suppression"
+                    : "Supprimer la série et tous ses tomes"
+                }
+              >
+                {confirmDeleteId === s.id ? (
+                  "Confirmer ?"
+                ) : (
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path
+                      d="M4 7 h16 M9 7 V5 a1 1 0 0 1 1-1 h4 a1 1 0 0 1 1 1 v2 M6 7 l1 13 a1 1 0 0 0 1 1 h8 a1 1 0 0 0 1-1 l1-13 M10 11 v6 M14 11 v6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
               </button>
             </article>
           ))}
@@ -331,6 +410,7 @@ export default function Library({
                     title={chip.missing ? "Tome manquant" : chip.title}
                   >
                     {chip.text}
+                    {chip.isbn && <span className="chip-isbn"> · {chip.isbn}</span>}
                   </span>
                 ))}
               </div>
