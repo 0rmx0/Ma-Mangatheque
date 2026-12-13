@@ -11,6 +11,7 @@ import SeriesStatusButtons from "./SeriesStatusButtons";
 import ToggleCompleteButton from "./ToggleCompleteButton";
 import ViewToggle, { type ViewMode } from "./ViewToggle";
 import FeedbackToast, { type Toast } from "./FeedbackToast";
+import ReadingListPanel from "./ReadingListPanel";
 import { missingVolumeNumbers } from "@/lib/volumes";
 
 type SeriesWithVolumes = Series & { volumes: Volume[]; readers: Reader[] };
@@ -251,6 +252,14 @@ export default function Library({
                 {reader.name}
               </button>
             ))}
+          </div>
+        )}
+        {readers.length > 0 && (
+          <div className="filter-actions">
+            <ReadingListPanel
+              readers={readers}
+              selectedIds={activeReaders.filter((id) => id !== NO_READER_FILTER)}
+            />
           </div>
         )}
       </div>
