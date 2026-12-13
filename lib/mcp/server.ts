@@ -6,6 +6,7 @@ import { normalizeIsbn, lookupIsbn, probeIsbnCover } from "@/lib/isbn";
 import { searchByTitle, type TitleSearchResult } from "@/lib/search";
 import { extractTomeNumber, mergeDuplicateSeries, normalizeTags } from "@/lib/series";
 import { isSeriesComplete, missingVolumeNumbers } from "@/lib/volumes";
+import { buildSeriesSummary, formatSeriesSummaryText } from "@/lib/summary";
 import { scanIsbn } from "@/lib/scan";
 import { getAppVersion } from "@/lib/version";
 import { runImport } from "@/lib/import";
@@ -141,6 +142,41 @@ export function createMcpServer(): McpServer {
         ...serializeSeries(series),
         volumes: series.volumes.map(serializeVolume),
       });
+    },
+  );
+
+  server.registerTool(
+    "series_summary",
+    {
+      title: "Fiche récapitulative d'une série",
+      description:
+        "Génère la fiche récapitulative d'une série (par « id » ou « title ») : métadonnées, statut, lecteurs, progression, tomes manquants et liste des tomes possédés, plus une version texte copiable (champ « text »).",
+      inputSchema: {
+        id: z.string().cuid().optional(),
+        title: z.string().optional(),
+      },
+    },
+    async ({ id, title }) => {
+      if (!id && !title) return failure("Indiquez « id » ou « title ».");
+      const series = id
+        ? await prisma.series.findUnique({
+            where: { id },
+            include: {
+              volumes: { orderBy: [{ number: "asc" }, { acquiredAt: "asc" }] },
+              readers: { orderBy: { name: "asc" } },
+            },
+          })
+        : await prisma.series.findFirst({
+            where: { title: { equals: title, mode: "insensitive" } },
+            include: {
+              volumes: { orderBy: [{ number: "asc" }, { acquiredAt: "asc" }] },
+              readers: { orderBy: { name: "asc" } },
+            },
+          });
+      if (!series) return failure("Série introuvable.");
+      const summary = buildSeriesSummary(series);
+      console.log(`[mcp] series_summary "${series.title}" (${series.id})`);
+      return json({ summary, text: formatSeriesSummaryText(summary) });
     },
   );
 

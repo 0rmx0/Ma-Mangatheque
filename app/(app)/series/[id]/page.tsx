@@ -5,6 +5,7 @@ import SeriesReadersEditor from "@/components/SeriesReadersEditor";
 import VolumeList from "@/components/VolumeList";
 import AddVolumePanel from "@/components/AddVolumePanel";
 import ToggleCompleteButton from "@/components/ToggleCompleteButton";
+import SeriesSummaryButton from "@/components/SeriesSummaryButton";
 import SeriesMetadataPanel from "@/components/SeriesMetadataPanel";
 import SeriesStatusButtons from "@/components/SeriesStatusButtons";
 import SeriesBadges from "@/components/SeriesBadges";
@@ -68,6 +69,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
       </header>
       <AddVolumePanel seriesId={series.id} seriesTitle={series.title} />
       <ToggleCompleteButton seriesId={series.id} complete={series.complete} />
+      <SeriesSummaryButton seriesId={series.id} />
       <SeriesReadersEditor
         seriesId={series.id}
         title={series.title}
