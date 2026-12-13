@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { Reader, Series, Volume } from "@prisma/client";
 import AddTagForm from "./AddTagForm";
@@ -16,6 +16,10 @@ import { missingVolumeNumbers } from "@/lib/volumes";
 type SeriesWithVolumes = Series & { volumes: Volume[]; readers: Reader[] };
 
 type VolumeChip = { key: string; text: string; title?: string; missing: boolean };
+
+function sameItems(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((item) => b.includes(item));
+}
 
 function buildVolumeChips(s: SeriesWithVolumes, includeIsbn: boolean): VolumeChip[] {
   const missing = new Set(missingVolumeNumbers(s.volumes));
@@ -53,16 +57,42 @@ export default function Library({
   readers: Reader[];
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [toast, setToast] = useState<Toast>(null);
   const [view, setView] = useState<ViewMode>("grid");
-  const [query, setQuery] = useState("");
-  const [activeTags, setActiveTags] = useState<string[]>([]);
-  const [activeReaders, setActiveReaders] = useState<string[]>([]);
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [activeTags, setActiveTags] = useState<string[]>(() =>
+    (searchParams.get("tags") ?? "").split(",").filter(Boolean),
+  );
+  const [activeReaders, setActiveReaders] = useState<string[]>(() =>
+    (searchParams.get("readers") ?? "").split(",").filter(Boolean),
+  );
 
   useEffect(() => {
     const saved = localStorage.getItem("series-view");
     if (saved === "grid" || saved === "list") setView(saved);
   }, []);
+
+  // Keep the filters in the URL so they survive navigation (back/forward, series pages).
+  useEffect(() => {
+    const q = searchParams.get("q") ?? "";
+    const tags = (searchParams.get("tags") ?? "").split(",").filter(Boolean);
+    const readerIds = (searchParams.get("readers") ?? "").split(",").filter(Boolean);
+    setQuery((prev) => (prev === q ? prev : q));
+    setActiveTags((prev) => (sameItems(prev, tags) ? prev : tags));
+    setActiveReaders((prev) => (sameItems(prev, readerIds) ? prev : readerIds));
+  }, [searchParams]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query);
+    if (activeTags.length > 0) params.set("tags", activeTags.join(","));
+    if (activeReaders.length > 0) params.set("readers", activeReaders.join(","));
+    const next = params.toString();
+    if (next !== searchParams.toString()) {
+      router.replace(next ? `/?${next}` : "/", { scroll: false });
+    }
+  }, [query, activeTags, activeReaders, searchParams, router]);
 
   function changeView(next: ViewMode) {
     setView(next);
