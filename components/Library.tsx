@@ -26,6 +26,7 @@ type VolumeChip = {
 };
 
 const NO_READER_FILTER = "__none__";
+const TAGS_COLLAPSED_COUNT = 8;
 
 function sameItems(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item) => b.includes(item));
@@ -89,6 +90,7 @@ export default function Library({
     (searchParams.get("readers") ?? "").split(",").filter(Boolean),
   );
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [tagsExpanded, setTagsExpanded] = useState(false);
   const [prefill, setPrefill] = useState<{
     seriesId: string;
     number: number;
@@ -229,7 +231,7 @@ export default function Library({
         )}
         {allTags.length > 0 && (
           <div className="chips filter-tags" role="group" aria-label="Filtrer par tag">
-            {allTags.map((tag) => (
+            {(tagsExpanded ? allTags : allTags.slice(0, TAGS_COLLAPSED_COUNT)).map((tag) => (
               <button
                 key={tag}
                 type="button"
@@ -239,6 +241,16 @@ export default function Library({
                 {tag}
               </button>
             ))}
+            {allTags.length > TAGS_COLLAPSED_COUNT && (
+              <button
+                type="button"
+                className="chip chip-filter chip-toggle-tags"
+                onClick={() => setTagsExpanded((prev) => !prev)}
+                aria-expanded={tagsExpanded}
+              >
+                {tagsExpanded ? "Réduire" : `+ ${allTags.length - TAGS_COLLAPSED_COUNT} autres`}
+              </button>
+            )}
           </div>
         )}
         {readers.length > 0 && (
